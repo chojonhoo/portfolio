@@ -1946,11 +1946,11 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       （段间闪白转场已含在序列里）
    ========================================================== */
 var IW = 1280, IH = 720;
-var DIR = 'assets/persona/seq_final_sr/';
+var DIR = 'assets/persona/seq_web/';
 var N = 600;
 var frames = [];
 for(var fi=0; fi<N; fi++){
-  frames.push({ url: DIR + String(fi+1).padStart(4,'0') + '.jpg', img:null, ok:false });
+  frames.push({ url: DIR + String(fi+1).padStart(4,'0') + '.webp', img:null, ok:false });
 }
 
 /* ==========================================================
@@ -2137,10 +2137,10 @@ var INK_N = 34, INK = new Array(INK_N), INK_READY = false;
         } else settle(i, im);
       };
       im.onerror = function(){
-        if(tries < 3){ setTimeout(function(){ (function(i, t){ im.src = 'assets/inkseq/ink_' + (i < 10 ? '0' + i : String(i)) + '.png?_r=' + (t + 1); })(i, tries + 1); }, 200); return; }
+        if(tries < 3){ setTimeout(function(){ (function(i, t){ im.src = 'assets/inkseq_web/ink_' + (i < 10 ? '0' + i : String(i)) + '.webp?_r=' + (t + 1); })(i, tries + 1); }, 200); return; }
         settle(i, im);
       };
-      im.src = 'assets/inkseq/ink_' + (i < 10 ? '0' + i : String(i)) + '.png';
+      im.src = 'assets/inkseq_web/ink_' + (i < 10 ? '0' + i : String(i)) + '.webp';
     })(i, 0);
   }
 })();
