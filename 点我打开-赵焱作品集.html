@@ -1947,7 +1947,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
    ========================================================== */
 var IW = 1280, IH = 720;
 var DIR = 'assets/persona/seq_web/';
-var N = 600;
+var N = 300;
 var frames = [];
 for(var fi=0; fi<N; fi++){
   frames.push({ url: DIR + String(fi+1).padStart(4,'0') + '.webp', img:null, ok:false });
@@ -2008,7 +2008,7 @@ function geom(){
 }
 function sizeCanvas(){
   var g = geom();
-  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var dpr = 1;   // 源帧 1280×720，画布按 1× 填充足够清晰，弱机填充量减半
   cv.width = Math.round(g.vw * dpr);
   cv.height = Math.round(g.vh * dpr);
   cv.style.width = g.vw + 'px';
@@ -2298,12 +2298,14 @@ function draw(idx, force){
     var ax = g.dx + al.x / 1600 * g.dw, ay = g.dy + al.y / 900 * g.dh;
     var aw = al.w / 1600 * g.dw, ah = al.h / 900 * g.dh;
     var w = Math.max(2, Math.round(aw)), hh = Math.max(2, Math.round(ah));
-    if (idleOff.width !== w || idleOff.height !== hh){ idleOff.width = w; idleOff.height = hh; }
+    // 人物视频层用 0.5× 离屏画布合成（画面放大回去，观感几乎无差），每帧填充量降到 1/4
+    var wI = Math.max(2, Math.round(w * 0.5)), hI = Math.max(2, Math.round(hh * 0.5));
+    if (idleOff.width !== wI || idleOff.height !== hI){ idleOff.width = wI; idleOff.height = hI; }
     var ox = idleOff.getContext('2d');
-    ox.clearRect(0, 0, w, hh);
+    ox.clearRect(0, 0, wI, hI);
     try {
-      ox.drawImage(srcV, 0, 0, w, hh);
-      idleEnsureMask(w, hh);
+      ox.drawImage(srcV, 0, 0, wI, hI);
+      idleEnsureMask(wI, hI);
       ox.globalCompositeOperation = 'destination-in';
       ox.drawImage(idleMask, 0, 0);
       ox.globalCompositeOperation = 'source-over';
@@ -2488,7 +2490,7 @@ function idleUpdate(){
   if (idle.fade < 1) idle.fade = Math.min(1, idle.fade + 0.18);
 }
 
-var __holdPrewarm = false, __stkPeel = '';
+var __holdPrewarm = false, __stkPeel = '', __lastVT = -1;
 function loop(){
   if (window.__pauseRender){ requestAnimationFrame(loop); return; }
   // 加载页 / 水墨转场期间：封面层不参与渲染（暂停人物视频解码、不重绘 #bg），算力全留给转场
@@ -2517,7 +2519,11 @@ function loop(){
     if(Math.abs(target - cur) < 0.05) cur = target;
   }
   idleUpdate();
-  if (idleDrawActive()) draw(Math.round(cur), true); else draw(Math.round(cur));
+  if (idleDrawActive()){
+    var vv0 = IDLE_STOPS[idle.active].vid;
+    if (vv0.currentTime !== __lastVT){ __lastVT = vv0.currentTime; draw(Math.round(cur), true); }
+  } else if (__lastVT !== -1){ __lastVT = -1; draw(Math.round(cur), true); }
+  else draw(Math.round(cur));
   if (xfade.alpha > 0){
     var cw = lastGeom ? lastGeom.vw : ctx.canvas.width, ch = lastGeom ? lastGeom.vh : ctx.canvas.height;
     ctx.globalAlpha = xfade.alpha;
@@ -2740,7 +2746,7 @@ document.querySelectorAll('[data-jump]').forEach(function(a){
 });
 window.addEventListener('touchstart', function(){ if (jumpAnim){ cancelAnimationFrame(jumpAnim.raf); jumpAnim = null; jumpState = null; } }, { passive:true });
 
-var SNAP_FRAMES = [1, 55, 155, 211, 243, 328, 420, 539, 600];   // 1-based 帧号，按内容确认
+var SNAP_FRAMES = [1, 28, 78, 106, 122, 164, 210, 270, 300];   // 1-based 帧号，按内容确认
 var SNAP_POINTS = SNAP_FRAMES.map(function(f){ return Math.max(0, Math.min(1, (f - 1) / (N - 1))); });
 
 function nextStopAfter(p){ for (var i=0;i<SNAP_POINTS.length;i++){ if (SNAP_POINTS[i] > p + 0.0012) return i; } return -1; }
