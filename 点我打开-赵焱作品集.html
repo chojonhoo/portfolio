@@ -2252,7 +2252,7 @@ function preloadAll(){
     });
   }
   var workers = [];
-  for(var w=0; w<10; w++) workers.push(worker());
+  for(var w=0; w<24; w++) workers.push(worker());
   return Promise.all(workers);
 }
 updateLoad(0);
