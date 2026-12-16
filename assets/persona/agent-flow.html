@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>荣耀 AI 模板 Agent · 生产闭环</title>
+<style>
+  @font-face{font-family:'Inter Tight';src:url('../../vendor/InterTight.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1600px;height:900px;overflow:hidden}
+  body{
+    background:#F6F1E8;
+    background-image:
+      radial-gradient(700px 420px at 50% 62%,rgba(194,65,12,.06),rgba(0,0,0,0) 70%),
+      radial-gradient(rgba(42,27,11,.085) 1px,transparent 1.1px);
+    background-size:auto,30px 30px;
+    color:#16181C;
+    font-family:'Inter Tight','PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif;
+    position:relative;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'Inter Tight',ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;}
+  .serif{font-family:"Songti SC","STSong","SimSun","Noto Serif SC",serif;font-weight:700;}
+
+  .top{position:absolute;left:64px;right:64px;top:38px;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid rgba(42,27,11,.14);padding-bottom:14px;z-index:3}
+  .top .eyebrow{display:flex;align-items:center;gap:9px;font-size:10.5px;letter-spacing:.18em;color:#8B7E6A;text-transform:uppercase;margin-bottom:8px}
+  .top .eyebrow i{display:block;width:16px;height:1px;background:#C2410C}
+  .top .t1{font-size:34px;line-height:1.05;letter-spacing:.01em}
+  .top .t1 em{font-style:normal;color:#C2410C}
+  .top .tr{text-align:right;font-size:10.5px;letter-spacing:.22em;color:#9A8D79;line-height:1.9}
+  .top .tr b{display:block;color:#6E6353;font-weight:600}
+
+  svg{position:absolute;left:0;top:0;width:1600px;height:900px;z-index:1;pointer-events:none}
+  .pulse{animation:pulse 3.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.3}50%{opacity:.95}}
+
+  /* —— 节点卡片 —— */
+  .node{position:absolute;width:332px;height:146px;border-radius:18px;padding:17px 20px 14px;
+    background:#FBF7EF;border:1px solid rgba(42,27,11,.16);
+    box-shadow:0 22px 36px -28px rgba(42,27,11,.5),0 1px 0 rgba(255,255,255,.85) inset;
+    animation:pop .7s cubic-bezier(.22,.61,.36,1) var(--d,0s) both;z-index:2;}
+  @keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .node .no{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;letter-spacing:.16em;color:#C2410C;font-weight:600;line-height:1.2}
+  .node .no .en{color:#B4A690;letter-spacing:.18em;font-weight:500;font-size:9px}
+  .node h3{margin:8px 0 0;font-size:19.5px;font-weight:700;color:#16181C;letter-spacing:.01em;line-height:1.25}
+  .node p{margin:5px 0 0;font-size:13px;line-height:1.5;color:#6E6353}
+  .node .pain{margin-top:8px;padding-top:7px;border-top:1px solid rgba(42,27,11,.09);font-size:11.5px;line-height:1.45;color:#9A8D79;display:flex;gap:7px;align-items:baseline}
+  .node .pain::before{content:"";width:4px;height:4px;border-radius:50%;background:#D9A06F;flex:none;transform:translateY(-1px)}
+
+  /* 03 校验闸门：深墨卡 */
+  .node.gate{background:linear-gradient(150deg,#20232A 0%,#14161B 72%,#101216 100%);border:1px solid rgba(255,138,76,.62);
+    box-shadow:0 26px 46px -22px rgba(194,65,12,.62),0 1px 0 rgba(255,255,255,.1) inset;}
+  .node.gate .no{color:#FF8A4C}
+  .node.gate .no .en{color:#FFB38A;border:1px solid rgba(255,138,76,.55);border-radius:999px;padding:2px 8px;font-size:8px;letter-spacing:.16em}
+  .node.gate h3{color:#F6F1E7}
+  .node.gate p{color:rgba(246,241,231,.74)}
+  .node.gate .pain{color:rgba(246,241,231,.55);border-top-color:rgba(255,255,255,.12)}
+  .node.gate .pain::before{background:#FF8A4C}
+
+  /* 04 提示词组装：浅暖强调 */
+  .node.prompt{background:linear-gradient(180deg,#FFFBF4 0%,#FBF3E6 100%);border-color:rgba(194,65,12,.38)}
+  .node.prompt .no{color:#9C3309}
+
+  /* 08 交付上报：暖橙描边 */
+  .node.out{border-color:rgba(194,65,12,.48);background:linear-gradient(180deg,#FFFBF4 0%,#FBF4E8 100%);}
+  .node.out .no{color:#9C3309}
+
+  /* —— 中心枢纽：经验沉淀库 —— */
+  .hub{position:absolute;left:520px;top:640px;width:560px;height:86px;border-radius:22px;z-index:2;
+    display:flex;align-items:center;gap:18px;padding:0 26px;color:#F6F1E7;
+    background:linear-gradient(150deg,#262A33 0%,#15171C 70%,#101216 100%);
+    box-shadow:0 28px 46px -24px rgba(22,24,28,.65),0 0 0 1px rgba(255,138,76,.4),0 1px 0 rgba(255,255,255,.1) inset;
+    animation:pop .8s cubic-bezier(.22,.61,.36,1) .55s both;}
+  .hub .orb{position:relative;width:34px;height:34px;border-radius:50%;flex:none;border:1px solid rgba(255,138,76,.55);display:flex;align-items:center;justify-content:center}
+  .hub .orb::before{content:"";width:10px;height:10px;border-radius:50%;background:#FF8A4C;box-shadow:0 0 14px rgba(255,138,76,.8)}
+  .hub .orb::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(255,138,76,.35);animation:pulse 3.2s ease-in-out infinite}
+  .hub .txt{display:flex;flex-direction:column;gap:4px}
+  .hub .lab{font-size:8.5px;letter-spacing:.22em;color:#FF8A4C}
+  .hub h3{font-family:"Songti SC","STSong","SimSun",serif;font-size:23px;font-weight:700;line-height:1.1;letter-spacing:.02em}
+  .hub .sub{margin-left:auto;text-align:right;font-size:9.5px;letter-spacing:.1em;line-height:1.8;color:rgba(246,241,231,.5)}
+
+  /* —— 连线标注 —— */
+  .lbl{position:absolute;z-index:2;font-size:11px;letter-spacing:.04em;color:#6E6353;white-space:nowrap}
+  .lbl.back{left:50%;top:372px;transform:translateX(-50%);display:flex;align-items:center;gap:7px}
+  .lbl.back i{display:block;width:18px;height:0;border-top:1.5px dashed rgba(42,27,11,.45)}
+  .lbl.fb{left:50%;top:738px;transform:translateX(-50%);color:#C2410C;display:flex;align-items:center;gap:7px;font-size:10.5px}
+  .lbl.fb i{display:block;width:18px;height:0;border-top:1.5px dashed rgba(194,65,12,.75)}
+
+  .foot{position:absolute;left:64px;right:64px;bottom:24px;display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;letter-spacing:.08em;color:#8B7E6A;z-index:3}
+  .foot .legs{display:flex;flex-direction:column;gap:6px}
+  .foot .leg{display:flex;align-items:center;gap:20px}
+  .foot .leg span{display:inline-flex;align-items:center;gap:7px}
+  .foot .leg i{display:inline-block;flex:none}
+  .foot .leg .l1{width:18px;height:1.5px;background:rgba(22,24,28,.5)}
+  .foot .leg .l2{width:18px;height:0;border-top:1.5px dashed rgba(22,24,28,.45)}
+  .foot .leg .l3{width:18px;height:0;border-top:1.5px dashed rgba(194,65,12,.75)}
+  .foot .leg .l4{width:10px;height:10px;border-radius:3px;background:#16181C;border:1px solid #FF8A4C}
+  .foot .dim{color:#A89B87}
+
+  @media (prefers-reduced-motion: reduce){
+    .pulse,.hub .orb::after,.node,.hub{animation:none !important}
+    .node,.hub{opacity:1 !important;transform:none !important}
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <div class="eyebrow mono"><i></i>N° 03 / 09 — CASE 01 · TEMPLATE AGENT</div>
+      <div class="t1 serif">荣耀 AI 模板 Agent <em>·</em> 生产闭环</div>
+    </div>
+    <div class="tr mono"><b>PRODUCTION LOOP</b>8 NODES · 1 GATE · 1 FEEDBACK</div>
+  </div>
+
+  <svg viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="glow" x="-140%" y="-140%" width="380%" height="380%">
+        <feGaussianBlur stdDeviation="2.6" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <marker id="arrInk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="rgba(42,27,11,.5)"/>
+      </marker>
+      <marker id="arrOr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#C2410C"/>
+      </marker>
+    </defs>
+
+    <!-- 主流程连接：上排 →
+         卡位：col x = 64 / 444 / 824 / 1204（宽 332），行1 y 156..302，行2 y 424..570 -->
+    <g fill="none" stroke="rgba(42,27,11,.38)" stroke-width="1.5" stroke-linecap="round">
+      <!-- 行1 向右 -->
+      <path d="M 401 229 H 437" marker-end="url(#arrInk)"/>
+      <path d="M 781 229 H 817" marker-end="url(#arrInk)"/>
+      <path d="M 1161 229 H 1197" marker-end="url(#arrInk)"/>
+      <!-- 04 → 05：右端下折 -->
+      <path d="M 1370 307 V 417" marker-end="url(#arrInk)"/>
+      <!-- 行2 向左 -->
+      <path d="M 1199 497 H 1163" marker-end="url(#arrInk)"/>
+      <path d="M 819 497 H 783" marker-end="url(#arrInk)"/>
+      <path d="M 439 497 H 403" marker-end="url(#arrInk)"/>
+    </g>
+
+    <!-- 驳回：03 闸门 → 02 补需求（行间虚线） -->
+    <path id="pBack" d="M 960 307 C 930 368 700 372 642 311" fill="none" stroke="rgba(42,27,11,.45)" stroke-width="1.3" stroke-dasharray="5 5" marker-end="url(#arrInk)"/>
+    <circle r="2.8" fill="rgba(42,27,11,.65)"><animateMotion dur="3s" repeatCount="indefinite" begin=".4s"><mpath href="#pBack"/></animateMotion></circle>
+
+    <!-- 回流：08 → 经验沉淀库 → 沿右缘上折 → 04 -->
+    <path id="r1" d="M 230 576 V 652 Q 230 683 261 683 H 514" fill="none" stroke="rgba(194,65,12,.62)" stroke-width="1.4" stroke-dasharray="6 6" marker-end="url(#arrOr)"/>
+    <path id="r2" d="M 1086 683 H 1530 Q 1562 683 1562 651 V 258 Q 1562 226 1538 226" fill="none" stroke="rgba(194,65,12,.62)" stroke-width="1.4" stroke-dasharray="6 6" marker-end="url(#arrOr)"/>
+    <circle r="3.4" fill="#C2410C" filter="url(#glow)"><animateMotion dur="2.6s" repeatCount="indefinite" begin="0s"><mpath href="#r1"/></animateMotion></circle>
+    <circle r="3.4" fill="#C2410C" filter="url(#glow)"><animateMotion dur="4.4s" repeatCount="indefinite" begin=".6s"><mpath href="#r2"/></animateMotion></circle>
+  </svg>
+
+  <!-- 节点卡片：行 1（01→04 向右） -->
+  <div class="node" style="left:64px;top:156px;--d:.05s">
+    <div class="no mono"><span>01</span><span class="en">INPUT</span></div>
+    <h3>需求输入</h3>
+    <p>业务提报 · 参考图 · 素材包</p>
+    <div class="pain">卡点：需求模糊 / 素材不全</div>
+  </div>
+  <div class="node" style="left:444px;top:156px;--d:.12s">
+    <div class="no mono"><span>02</span><span class="en">PARSE</span></div>
+    <h3>结构化解析</h3>
+    <p>风格 · 主体 · 时长 · 规格</p>
+    <div class="pain">卡点：意图歧义</div>
+  </div>
+  <div class="node gate" style="left:824px;top:156px;--d:.19s">
+    <div class="no mono"><span>03</span><span class="en">GATE</span></div>
+    <h3>前置校验闸门</h3>
+    <p>基线 · 素材 · 合规 · 产能</p>
+    <div class="pain">自动判定 · 不过即驳回</div>
+  </div>
+  <div class="node prompt" style="left:1204px;top:156px;--d:.26s">
+    <div class="no mono"><span>04</span><span class="en">PROMPT</span></div>
+    <h3>基线匹配 + 提示词组装</h3>
+    <p>匹配风格基线 · 拼装提示词</p>
+    <div class="pain">卡点：无匹配基线</div>
+  </div>
+
+  <!-- 节点卡片：行 2（05→08 向左） -->
+  <div class="node" style="left:1204px;top:424px;--d:.33s">
+    <div class="no mono"><span>05</span><span class="en">CHECK</span></div>
+    <h3>资产匹配校验</h3>
+    <p>角色一致性 · 风格相似度</p>
+    <div class="pain">查「对不对」，03 查「有没有」</div>
+  </div>
+  <div class="node" style="left:824px;top:424px;--d:.4s">
+    <div class="no mono"><span>06</span><span class="en">GENERATE</span></div>
+    <h3>模板生成</h3>
+    <p>分镜 · 镜头片段生成</p>
+    <div class="pain">卡点：画面崩坏 / 偏离风格</div>
+  </div>
+  <div class="node" style="left:444px;top:424px;--d:.47s">
+    <div class="no mono"><span>07</span><span class="en">ASSEMBLE</span></div>
+    <h3>成片合成</h3>
+    <p>拼接 · 调色 · 套模板</p>
+    <div class="pain">卡点：整体观感不达标</div>
+  </div>
+  <div class="node out" style="left:64px;top:424px;--d:.54s">
+    <div class="no mono"><span>08</span><span class="en">DELIVER</span></div>
+    <h3>交付 &amp; 结果上报</h3>
+    <p>交付 · 数据看板回收</p>
+    <div class="pain">曝光 · 点击 · 使用 · 导出 · 积分</div>
+  </div>
+
+  <!-- 连线标注 -->
+  <div class="lbl back"><i></i>驳回 · 补充需求</div>
+
+  <!-- 中心枢纽 -->
+  <div class="hub">
+    <div class="orb"></div>
+    <div class="txt">
+      <span class="lab mono">CORE ASSET</span>
+      <h3>经验沉淀库 &amp; 提示词基线</h3>
+    </div>
+    <span class="sub mono">数据回流 → 沉淀 → 反哺<br>每轮比上一轮更准</span>
+  </div>
+  <div class="lbl fb"><i></i>数据回流 · 经验反哺 04</div>
+
+  <div class="foot mono">
+    <div class="legs">
+      <div class="leg">
+        <span><i class="l1"></i>实线主流程</span>
+        <span><i class="l4"></i>03 前置校验闸门</span>
+        <span><i class="l2"></i>驳回 · 补充需求</span>
+        <span><i class="l3"></i>数据回流与经验沉淀</span>
+      </div>
+      <div class="dim">03 校验闸门四维：需求基线匹配 · 素材完备性 · 内容合规 · 产能边界</div>
+    </div>
+    <div>荣耀 AI 模板 Agent · 0→1 产品 Owner · 2025–2026</div>
+  </div>
+
+<script>
+(function(){
+  function fit(){
+    var s=Math.min(window.innerWidth/1600,window.innerHeight/900);
+    document.documentElement.style.zoom=s;
+  }
+  fit();window.addEventListener('resize',fit);
+})();
+</script>
+</body>
+</html>

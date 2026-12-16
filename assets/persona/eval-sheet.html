@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>荣耀 AI 模板 Agent · 数据回流 &amp; 经验沉淀</title>
+<style>
+  @font-face{font-family:'Inter Tight';src:url('../../vendor/InterTight.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1600px;height:900px;overflow:hidden}
+  body{
+    background:#F6F1E8;
+    background-image:
+      radial-gradient(620px 420px at 28% 48%,rgba(194,65,12,.06),rgba(0,0,0,0) 70%),
+      radial-gradient(rgba(42,27,11,.085) 1px,transparent 1.1px);
+    background-size:auto,30px 30px;
+    color:#16181C;
+    font-family:'Inter Tight','PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif;
+    position:relative;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'Inter Tight',ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;}
+  .serif{font-family:"Songti SC","STSong","SimSun","Noto Serif SC",serif;font-weight:700;}
+
+  .top{position:absolute;left:64px;right:64px;top:38px;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid rgba(42,27,11,.14);padding-bottom:14px;z-index:3}
+  .top .eyebrow{display:flex;align-items:center;gap:9px;font-size:10.5px;letter-spacing:.18em;color:#8B7E6A;text-transform:uppercase;margin-bottom:8px}
+  .top .eyebrow i{display:block;width:16px;height:1px;background:#C2410C}
+  .top .t1{font-size:34px;line-height:1.05;letter-spacing:.01em}
+  .top .t1 em{font-style:normal;color:#C2410C}
+  .top .tr{text-align:right;font-size:10.5px;letter-spacing:.22em;color:#9A8D79;line-height:1.9}
+  .top .tr b{display:block;color:#6E6353;font-weight:600}
+
+  .wrap{position:absolute;left:64px;right:64px;top:128px;bottom:78px;display:grid;grid-template-columns:640px 1fr;gap:60px;align-items:center}
+
+  /* —— 左：深墨数据看板卡 —— */
+  .dash{border-radius:24px;padding:26px 28px 22px;color:#F6F1E7;position:relative;overflow:hidden;
+    background:linear-gradient(150deg,#20232A 0%,#14161B 72%,#101216 100%);
+    border:1px solid rgba(255,255,255,.07);
+    box-shadow:0 40px 70px -38px rgba(22,24,28,.65),0 1px 0 rgba(255,255,255,.08) inset;
+    animation:rise .8s cubic-bezier(.22,.61,.36,1) both;}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .dhead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+  .dhead .lab{display:flex;align-items:center;gap:8px;font-size:9.5px;letter-spacing:.2em;color:rgba(246,241,231,.5);margin-bottom:7px}
+  .dhead .lab i{display:block;width:14px;height:1px;background:#FF8A4C}
+  .dhead h2{font-family:"Songti SC","STSong","SimSun",serif;font-size:29px;font-weight:700;letter-spacing:.03em;line-height:1.05}
+  .dhead h2 em{font-style:normal;color:#FF8A4C}
+  .dhead .tag{font-size:9.5px;letter-spacing:.1em;color:rgba(246,241,231,.5);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:4px 11px;margin-bottom:3px}
+
+  .funnel{display:flex;flex-direction:column;gap:8px}
+  .fn{position:relative;border-radius:13px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);
+    padding:11px 16px 11px 13px;display:flex;align-items:flex-start;gap:11px;width:var(--w);
+    animation:rise .7s cubic-bezier(.22,.61,.36,1) var(--d,0s) both;}
+  .fn .idx{font-size:9px;letter-spacing:.06em;color:#FF8A4C;padding-top:4px;flex:none}
+  .fn .body{flex:1;min-width:0}
+  .fn .row1{display:flex;align-items:baseline;gap:10px}
+  .fn b{font-size:16px;font-weight:700;color:#F6F1E7;letter-spacing:.01em;line-height:1.3}
+  .fn p{margin-top:2px;font-size:11.5px;line-height:1.5;color:rgba(246,241,231,.52)}
+  .fn .mt{flex:none;margin-left:auto;font-size:9px;letter-spacing:.14em;color:#FFB38A;border:1px solid rgba(255,138,76,.4);border-radius:999px;padding:2px 8px;align-self:center}
+  .fn.hl{border-color:rgba(255,138,76,.55);background:linear-gradient(90deg,rgba(255,138,76,.18) 0%,rgba(255,138,76,.05) 70%,rgba(255,138,76,.02) 100%)}
+  .fn.hl .mt{background:#FF8A4C;border-color:#FF8A4C;color:#1A130C;font-weight:700}
+  .fn.hl b{color:#FFD2B8}
+
+  .dchips{display:flex;align-items:center;gap:6px;margin-top:14px}
+  .dchips span{font-size:9.5px;letter-spacing:.1em;padding:3px 10px;border-radius:999px;color:#FFB38A;background:rgba(255,138,76,.1);border:1px solid rgba(255,138,76,.28)}
+  .dchips em{font-style:normal;font-size:9px;letter-spacing:.14em;color:rgba(246,241,231,.4);margin-left:4px}
+
+  .dnote{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);font-size:11.5px;line-height:1.75;color:rgba(246,241,231,.55)}
+  .dnote b{color:#F6F1E7;font-weight:600}
+
+  /* —— 右：闭环四步 —— */
+  .loopcol{padding:6px 0;animation:rise .8s cubic-bezier(.22,.61,.36,1) .12s both}
+  .colhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:24px}
+  .colhead .h{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.2em;color:#C2410C;font-weight:600}
+  .colhead .h i{display:block;width:18px;height:1px;background:#C2410C}
+  .colhead .s{font-size:10px;letter-spacing:.08em;color:#9A8D79}
+  .loop{display:flex;flex-direction:column}
+  .stp{position:relative;display:grid;grid-template-columns:48px 1fr;gap:20px;padding:0 0 26px}
+  .stp .idx{width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(194,65,12,.5);display:flex;align-items:center;justify-content:center;
+    font-size:11px;color:#C2410C;letter-spacing:.06em;background:rgba(194,65,12,.06);font-weight:600}
+  .stp .bd .nm{font-size:18.5px;font-weight:700;color:#16181C;margin:5px 0 6px;letter-spacing:.01em}
+  .stp .bd .ds{font-size:13px;line-height:1.78;color:#5A5142}
+  .stp .bd .ds b{color:#9C3309;font-weight:700}
+  .stp:not(:last-child)::after{content:"";position:absolute;left:19.5px;top:46px;bottom:4px;width:1px;
+    background:linear-gradient(rgba(194,65,12,.5),rgba(194,65,12,.14))}
+  .stp:last-child{padding-bottom:0}
+  .backline{margin-top:24px;display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:999px;width:fit-content;
+    background:rgba(194,65,12,.07);border:1px solid rgba(194,65,12,.22);font-size:12.5px;color:#6E4A2E;letter-spacing:.01em}
+  .backline .ar{color:#C2410C;font-size:15px;line-height:1;animation:spin 7s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(-360deg)}}
+  .backline b{color:#9C3309;font-weight:700}
+
+  .foot{position:absolute;left:64px;right:64px;bottom:24px;display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;letter-spacing:.08em;color:#8B7E6A;z-index:3}
+  .foot .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#C2410C;margin-right:8px;vertical-align:1px}
+
+  @media (prefers-reduced-motion: reduce){
+    .dash,.fn,.loopcol,.backline .ar{animation:none !important;opacity:1 !important;transform:none !important}
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <div class="eyebrow mono"><i></i>N° 03 / 09 — CASE 01 · TEMPLATE AGENT</div>
+      <div class="t1 serif">荣耀 AI 模板 Agent <em>·</em> 数据回流 &amp; 经验沉淀</div>
+    </div>
+    <div class="tr mono"><b>DATA LOOP × PROMPT ITERATION</b>看板驱动 · 条目化 · 持续迭代</div>
+  </div>
+
+  <div class="wrap">
+    <!-- 左：数据看板 -->
+    <section class="dash">
+      <div class="dhead">
+        <div>
+          <div class="lab mono"><i></i>DATA DASHBOARD · 指标漏斗</div>
+          <h2>数据看板<em>。</em></h2>
+        </div>
+        <div class="tag mono">按模板 ID 打标回收</div>
+      </div>
+
+      <div class="funnel">
+        <div class="fn" style="--w:100%;--d:.10s">
+          <span class="idx mono">01</span>
+          <div class="body"><div class="row1"><b>曝光</b><span class="mt mono">BASE</span></div><p>模板在相册入口的触达量</p></div>
+        </div>
+        <div class="fn" style="--w:93%;--d:.16s">
+          <span class="idx mono">02</span>
+          <div class="body"><div class="row1"><b>封面点击</b><span class="mt mono">吸引</span></div><p>点击封面进入模板 / 曝光 · 封面就是商品图</p></div>
+        </div>
+        <div class="fn" style="--w:86%;--d:.22s">
+          <span class="idx mono">03</span>
+          <div class="body"><div class="row1"><b>使用</b><span class="mt mono">意向</span></div><p>点进模板并开始生成 / 点击</p></div>
+        </div>
+        <div class="fn" style="--w:79%;--d:.28s">
+          <span class="idx mono">04</span>
+          <div class="body"><div class="row1"><b>导出</b><span class="mt mono">认可</span></div><p>成片导出 / 使用 · 用户真的带走</p></div>
+        </div>
+        <div class="fn hl" style="--w:72%;--d:.34s">
+          <span class="idx mono">05</span>
+          <div class="body"><div class="row1"><b>积分消耗</b><span class="mt mono">价值</span></div><p>生成与导出消耗积分 · 直接对应收入</p></div>
+        </div>
+      </div>
+
+      <div class="dchips mono"><span>题材</span><span>风格</span><span>构图</span><span>主体</span><em>四层归因</em></div>
+
+      <p class="dnote">每个模板上架即挂<b>数据看板标签</b>，回收全链路指标；高低表现模板按<b>题材、风格、构图、主体</b>四层拆开对比，找可复述的设计差异。</p>
+    </section>
+
+    <!-- 右：闭环 -->
+    <section class="loopcol">
+      <div class="colhead mono">
+        <div class="h"><i></i>数据 → 经验 → 提示词</div>
+        <div class="s">每一轮模板都跑在这个环上</div>
+      </div>
+      <div class="loop">
+        <div class="stp">
+          <div class="idx mono">01</div>
+          <div class="bd">
+            <div class="nm">数据接入</div>
+            <div class="ds">模板上线挂看板，回收曝光、封面点击、使用、导出、积分消耗五段数据，按模板 ID 与设计要素打标。</div>
+          </div>
+        </div>
+        <div class="stp">
+          <div class="idx mono">02</div>
+          <div class="bd">
+            <div class="nm">归因分析</div>
+            <div class="ds">同题材横向对比：哪些封面、构图、色调、人物姿态带来更高的点击与导出，哪些卡在使用环节流失。</div>
+          </div>
+        </div>
+        <div class="stp">
+          <div class="idx mono">03</div>
+          <div class="bd">
+            <div class="nm">经验沉淀</div>
+            <div class="ds">把数据结论写成<b>可复述的设计经验条目</b>——不是「这个模板好」，而是「这类需求 + 这个画面结构 → 这类结果」。</div>
+          </div>
+        </div>
+        <div class="stp">
+          <div class="idx mono">04</div>
+          <div class="bd">
+            <div class="nm">提示词反哺</div>
+            <div class="ds">经验条目转成下一轮模板的<b>提示词参考与约束</b>，直接进入 Agent 的需求解析与基线匹配。</div>
+          </div>
+        </div>
+      </div>
+      <div class="backline">
+        <span class="ar">↺</span>
+        <span>新模板上线 → 回到数据看板 → <b>环继续转，每轮都比上一轮更准</b></span>
+      </div>
+    </section>
+  </div>
+
+  <div class="foot mono">
+    <div><span class="dot"></span>数据看板驱动 · 经验条目化 · 提示词持续迭代 · 业务内部口径</div>
+    <div>荣耀 AI 模板 Agent · 0→1 产品 Owner · 2025–2026</div>
+  </div>
+
+<script>
+(function(){
+  function fit(){
+    var s=Math.min(window.innerWidth/1600,window.innerHeight/900);
+    document.documentElement.style.zoom=s;
+  }
+  fit();window.addEventListener('resize',fit);
+})();
+</script>
+</body>
+</html>

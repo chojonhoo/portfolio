@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>案例 02 · AI 短剧批量生产 Workflow — 赵焱 · 作品集</title>
+<style>
+@font-face{font-family:'Inter Tight';src:url('vendor/InterTight.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap;}
+:root{
+  --bg:#F6F1E8;--ink:#16181C;--body:#3A3630;--muted:#6E6353;--dim:#8B7E6A;
+  --line:rgba(42,27,11,.13);--rule:rgba(22,24,28,.78);--or:#C2410C;--or-deep:#9C3309;--bl:#2F6F8F;
+  --card1:#FBF7EF;--card2:#F6F0E4;
+}
+*{box-sizing:border-box;-webkit-font-smoothing:antialiased;}
+html{background:var(--bg);scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--ink);overflow-x:hidden;
+  font-family:'Inter Tight','PingFang SC','Microsoft YaHei',system-ui,sans-serif;}
+a{color:inherit;}
+::selection{background:var(--or);color:#FFF8F0;}
+.mono{font-family:'Inter Tight',ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;}
+img{display:block;max-width:100%;}
+.serif{font-family:"Songti SC","STSong","SimSun","Noto Serif SC",serif;font-weight:700;}
+
+/* —— 顶部：进度条 + 固定栏 —— */
+.prog{position:fixed;left:0;right:0;top:0;height:2px;z-index:60;background:transparent;}
+.prog i{display:block;height:100%;width:100%;background:var(--or);transform-origin:left center;transform:scaleX(0);}
+.dtop{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:16px;
+  padding:16px 5vw;background:linear-gradient(180deg,rgba(246,241,232,.97) 60%,rgba(246,241,232,0));
+  font-size:10.5px;letter-spacing:.14em;color:var(--muted);}
+.dtop a{text-decoration:none;transition:color .2s;}
+.dtop .back{display:inline-flex;align-items:center;gap:7px;flex:none;white-space:nowrap;color:#F6F1E7;font-weight:700;font-size:12px;letter-spacing:.08em;
+  padding:9px 17px 10px;border:0;border-radius:999px;background:var(--ink);
+  box-shadow:0 14px 26px -14px rgba(22,24,28,.6);
+  transition:background .22s,color .22s,transform .22s,box-shadow .22s;}
+.dtop .back::before{content:"←";color:#FF9A5C;font-weight:700;line-height:1;}
+.dtop .back:hover{border-color:transparent;background:var(--or);color:#FFF8F0;transform:translateX(-2px);}
+.dtop .back:hover::before{color:#FFF8F0;}
+.dtop .crumb{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;color:#3A3630;font-weight:600;font-size:11px;letter-spacing:.12em;}
+.dtop .crumb::before{content:"";width:14px;height:1px;background:var(--or);flex:none;}
+.dtop .next{margin-left:auto;flex:none;white-space:nowrap;color:#4A443B;font-weight:600;font-size:11px;letter-spacing:.1em;}
+.dtop .next:hover{color:var(--or);}
+@media (max-width:560px){
+  .dtop{gap:10px;padding:14px 5vw;}
+  .dtop .back{font-size:11px;padding:8px 13px 9px;gap:5px;}
+  .dtop .crumb{font-size:9px;letter-spacing:.08em;gap:6px;}
+  .dtop .crumb::before{width:10px;}
+  .dtop .next{font-size:9.5px;letter-spacing:.06em;}
+}
+
+.wrap{max-width:1180px;margin:0 auto;padding:0 5vw;}
+
+/* —— Hero —— */
+.hero{display:grid;grid-template-columns:1.35fr .85fr;gap:56px;align-items:end;padding:128px 0 58px;}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:10.5px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;}
+.eyebrow i{display:block;width:18px;height:1px;background:var(--or);flex:none;}
+h1{margin:14px 0 0;font-family:"Songti SC","STSong","SimSun",serif;font-weight:700;
+  font-size:clamp(46px,6vw,92px);line-height:1.0;letter-spacing:-.015em;color:var(--ink);}
+h1 i{font-style:normal;color:var(--or);}
+.dek{margin:20px 0 0;max-width:600px;font-size:14.5px;line-height:1.72;color:#3A3630;}
+.dek b{color:var(--or);font-weight:700;}
+.dek b.tag{display:inline-block;margin-right:8px;padding:1px 8px;border:1px solid rgba(194,65,12,.45);border-radius:999px;
+  font-size:9.5px;letter-spacing:.14em;vertical-align:2px;background:rgba(194,65,12,.06);}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;font-size:10.5px;letter-spacing:.06em;color:#5A5142;}
+.meta span{padding:2px 10px 3px;border:1px solid rgba(42,27,11,.16);border-radius:999px;background:rgba(255,255,255,.45);}
+
+/* Hero 产线速览卡 */
+.hero-card{border-radius:22px;padding:18px 22px 16px;color:#F6F1E7;
+  background:linear-gradient(150deg,#20232A 0%,#14161B 72%,#101216 100%);
+  border:1px solid rgba(255,255,255,.07);
+  box-shadow:0 40px 60px -32px rgba(22,24,28,.55),0 1px 0 rgba(255,255,255,.08) inset;}
+.hc-lab{font-size:9.5px;letter-spacing:.18em;color:rgba(246,241,231,.5);margin-bottom:10px;}
+.hc-chain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;}
+.hc-chain li{display:flex;align-items:baseline;gap:7px;padding:7px 4px;border-top:1px solid rgba(255,255,255,.09);}
+.hc-chain li:nth-child(1),.hc-chain li:nth-child(2){border-top:0;}
+.hc-chain li i{font-style:normal;font-size:8.5px;letter-spacing:.04em;color:#FF8A4C;flex:none;}
+.hc-chain li span{font-size:11.5px;line-height:1.4;white-space:nowrap;color:rgba(246,241,231,.82);letter-spacing:.01em;}
+.hc-chain li.gate{background:rgba(255,138,76,.14);border-radius:8px;border-top-color:transparent;padding:6px 8px;align-items:center;}
+.hc-chain li.gate span{color:#FFD2B8;font-weight:600;font-size:11px;}
+.hc-chain li.gate em{margin-left:auto;font-style:normal;font-size:7.5px;letter-spacing:.12em;color:#FF8A4C;border:1px solid rgba(255,138,76,.5);border-radius:999px;padding:1px 6px;}
+.hc-foot{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.11);font-size:9.5px;letter-spacing:.1em;color:rgba(246,241,231,.45);}
+
+/* —— 正文：左侧索引 + 右侧内容 —— */
+.sec-row{display:grid;grid-template-columns:190px 1fr;gap:44px;padding:44px 0 46px;border-top:1px solid var(--line);scroll-margin-top:74px;}
+.rail{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;align-content:flex-start;position:sticky;top:92px;align-self:start;}
+.rail .no{font-size:10.5px;letter-spacing:.08em;color:var(--or);font-weight:600;}
+.rail h2{margin:0;font-family:"Songti SC","STSong","SimSun",serif;font-size:26px;font-weight:700;color:var(--ink);letter-spacing:.03em;line-height:1.1;transition:color .35s;}
+.rail em{flex-basis:100%;font-style:normal;font-size:9px;letter-spacing:.2em;color:#9A8D79;margin-top:-4px;}
+.rail::after{content:"";position:absolute;left:-14px;top:4px;bottom:4px;width:2px;border-radius:2px;background:var(--or);transform:scaleY(0);transform-origin:top center;transition:transform .5s cubic-bezier(.22,.61,.36,1);}
+.sec-row.past .rail::after{transform:scaleY(1);background:rgba(194,65,12,.24);}
+.sec-row.cur .rail::after{background:var(--or);}
+.sec-row.cur .rail h2{color:var(--or-deep);}
+.sec-body{min-width:0;}
+
+/* 01 结果：深墨卡 2×2 */
+.res{border-radius:22px;padding:22px 26px 20px;color:#F6F1E7;
+  background:linear-gradient(150deg,#20232A 0%,#14161B 72%,#101216 100%);
+  border:1px solid rgba(255,255,255,.07);
+  box-shadow:0 40px 60px -32px rgba(22,24,28,.55),0 1px 0 rgba(255,255,255,.08) inset;}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 0;}
+.rm{padding:0 0 0 24px;border-left:1px solid rgba(255,255,255,.13);}
+.rm:nth-child(odd){padding-left:0;border-left:0;}
+.rm:nth-child(n+3){padding-top:18px;border-top:1px solid rgba(255,255,255,.1);}
+.rm .mk{display:block;font-size:11.5px;letter-spacing:.06em;color:rgba(246,241,231,.58);}
+.rm .mv{display:block;margin-top:4px;font-size:clamp(28px,3vw,42px);font-weight:700;line-height:1.1;color:#F6F1E7;letter-spacing:-.01em;white-space:nowrap;}
+.rm .mv.up{color:#FF8A4C;}
+.rm .mv.down{color:#7FB9DA;}
+.rm .mv small{font-size:.55em;font-weight:600;margin-left:2px;}
+.rm .note{display:block;margin-top:4px;font-size:10px;letter-spacing:.06em;color:rgba(246,241,231,.48);}
+.cmp{margin-top:9px;display:flex;flex-direction:column;gap:4px;max-width:150px;}
+.cmp b{display:flex;align-items:center;gap:6px;font-weight:400;}
+.cmp b span{flex:none;width:10px;font-family:'Inter Tight',ui-monospace,monospace;font-size:8px;letter-spacing:.08em;color:rgba(246,241,231,.4);}
+.cmp b i{display:block;flex:none;height:3px;border-radius:2px;width:var(--w);transform-origin:left center;transform:scaleX(0);
+  transition:transform .95s cubic-bezier(.22,.61,.36,1) .35s;}
+.cmp b i.a{background:rgba(255,255,255,.2);}
+.cmp b i.up{background:#FF8A4C;}
+.cmp b i.down{background:#7FB9DA;}
+.cmp b:last-child i{transition-delay:.55s;}
+.rv.in .cmp b i{transform:scaleX(1);}
+
+/* 口径卡 */
+.cal{margin-top:14px;border-radius:18px;padding:14px 22px;
+  background:linear-gradient(180deg,var(--card1) 0%,var(--card2) 100%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 26px 44px -34px rgba(60,40,12,.45),0 1px 0 rgba(255,255,255,.85) inset;}
+.cal-row{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:start;}
+.cal-row>b{font-size:10.5px;letter-spacing:.05em;color:#A8570F;padding-top:3px;white-space:nowrap;font-weight:500;}
+.cal-row p{margin:0;font-size:12.5px;line-height:1.72;color:#3A3630;}
+.cal-row p b{color:var(--or);font-weight:700;}
+
+/* 02 产线：六工位 */
+.chain{list-style:none;margin:0;padding:0;position:relative;max-width:760px;}
+.chain::before{content:"";position:absolute;left:12px;top:16px;bottom:16px;width:1px;background:rgba(42,27,11,.16);}
+.chain li{position:relative;display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:start;padding:8px 0;transition:transform .35s cubic-bezier(.22,.61,.36,1);}
+.chain .n{width:25px;height:25px;margin-top:1px;border-radius:50%;background:#F6F1E8;border:1px solid rgba(42,27,11,.22);
+  display:flex;align-items:center;justify-content:center;font-style:normal;font-size:8.5px;letter-spacing:.01em;color:#6E6353;position:relative;z-index:1;transition:border-color .25s,color .25s;}
+.chain li b{display:block;font-size:14px;font-weight:700;color:var(--ink);letter-spacing:.01em;line-height:1.5;}
+.chain li span{display:block;font-size:12.5px;line-height:1.6;color:#6E6353;margin-top:1px;}
+.chain li.gate{margin:4px 0;padding:10px 14px 10px 0;border-radius:12px;
+  background:linear-gradient(90deg,rgba(194,65,12,.11) 0%,rgba(194,65,12,.035) 65%,rgba(194,65,12,0) 100%);}
+.chain li.gate .n{background:var(--or);border-color:var(--or);color:#FFF8F0;}
+.chain li.gate b{color:var(--or-deep);}
+.chain .tag{display:inline-block;padding:2px 8px;border:1px solid rgba(194,65,12,.45);border-radius:999px;
+  font-size:9px;letter-spacing:.1em;color:var(--or);align-self:center;margin-top:2px;white-space:nowrap;}
+.chain .tag.ink{border-color:rgba(42,27,11,.25);color:#6E6353;}
+.chain li:not(.gate):hover{transform:translateX(4px);}
+.chain li:not(.gate):hover b{color:var(--or-deep);}
+.chain li:not(.gate):hover .n{border-color:var(--or);color:var(--or);}
+
+.loopnotes{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}
+.loopnotes span{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:.02em;color:#6E4A2E;
+  padding:6px 12px;border-radius:999px;background:rgba(194,65,12,.06);border:1px solid rgba(194,65,12,.2);}
+.loopnotes span i{font-style:normal;font-family:'Inter Tight',monospace;font-size:9px;letter-spacing:.1em;color:var(--or);font-weight:600;}
+.loopnotes span.back{border-style:dashed;color:#6E6353;background:transparent;}
+.loopnotes span.back i{color:#5A5142;}
+
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(42,27,11,.22);border-radius:999px;padding:9px 16px;
+  font-size:12px;letter-spacing:.02em;text-decoration:none;color:#2A1B0B;background:rgba(255,255,255,.55);cursor:pointer;
+  transition:background .25s,border-color .25s,color .25s,transform .25s;}
+.btn:hover{background:var(--ink);border-color:var(--ink);color:#F6F1E7;transform:translateY(-1px);}
+
+
+/* 数据闭环条 */
+.fbline{margin-top:16px;border-radius:16px;padding:13px 18px 12px;max-width:760px;
+  background:linear-gradient(180deg,rgba(194,65,12,.06) 0%,rgba(194,65,12,.02) 100%);
+  border:1px solid rgba(194,65,12,.24);}
+.fb-k{display:flex;align-items:center;gap:8px;font-size:9.5px;letter-spacing:.16em;color:#A8570F;font-weight:600;margin-bottom:9px;}
+.fb-k i{display:block;width:6px;height:6px;border-radius:50%;background:var(--or);flex:none;}
+.fb-flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#2E2A24;}
+.fb-flow em{font-style:normal;color:var(--or);font-weight:700;}
+.fb-flow span:first-child{color:var(--or-deep);}
+.fb-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;}
+.fb-chips i{font-style:normal;font-size:10.5px;letter-spacing:.02em;padding:3px 9px;border-radius:999px;color:#9C3309;
+  background:rgba(255,255,255,.6);border:1px solid rgba(194,65,12,.28);white-space:nowrap;}
+.fb-chips b{margin-left:4px;font-weight:500;font-size:10px;letter-spacing:.06em;color:#8B7E6A;}
+
+/* 03 样片 */
+.sample-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+.sample-head b{font-size:14px;font-weight:700;color:var(--ink);}
+.sample-head span{font-size:11.5px;color:var(--muted);}
+.tiles{display:grid;gap:12px;}
+.tiles.five{grid-template-columns:repeat(5,1fr);}
+.stile{position:relative;display:block;text-decoration:none;border-radius:14px;overflow:hidden;background:#14161B;
+  border:1px solid rgba(42,27,11,.14);box-shadow:0 22px 34px -28px rgba(42,27,11,.5);transition:transform .35s cubic-bezier(.22,.61,.36,1),box-shadow .35s;}
+.stile:hover{transform:translateY(-3px);box-shadow:0 28px 40px -26px rgba(42,27,11,.55);}
+.stile .th{position:relative;overflow:hidden;background:#101216;}
+.stile.phone .th{aspect-ratio:9/16;}
+.stile .th img{width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.22,.61,.36,1);}
+.stile:hover .th img{transform:scale(1.04);}
+.stile .tag{position:absolute;left:10px;top:9px;padding:2px 7px;border-radius:999px;background:rgba(16,18,22,.72);color:#FFD2B8;font-size:8.5px;letter-spacing:.12em;}
+.stile .dur{position:absolute;right:8px;bottom:8px;padding:2px 6px;border-radius:999px;background:rgba(16,18,22,.8);color:#F6F1E7;font-size:8.5px;letter-spacing:.04em;}
+.stile .th::after{content:"▶";position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;padding-left:3px;font-size:12px;color:#FFD2B8;
+  background:rgba(16,18,22,.68);border:1px solid rgba(255,210,184,.55);pointer-events:none;
+  opacity:0;transform:scale(.86);transition:opacity .3s,transform .35s cubic-bezier(.22,.61,.36,1);}
+.stile:hover .th::after,.stile:focus-visible .th::after{opacity:1;transform:scale(1);}
+.stile .nm{padding:9px 12px 10px;font-size:12.5px;font-weight:600;color:#F6F1E7;background:#14161B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sample-note{margin:14px 0 0;font-size:12.5px;line-height:1.7;color:#6E6353;}
+.sample-note b{color:var(--ink);font-weight:700;}
+
+/* 04 壁垒 */
+.moats{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0;padding:0;list-style:none;}
+.moats li{padding:4px 20px 0;border-left:1px solid var(--line);}
+.moats li:first-child{padding-left:0;border-left:0;}
+.moats li:last-child{padding-right:0;}
+.moats li i{display:block;font-style:normal;font-family:'Inter Tight',monospace;font-size:10px;letter-spacing:.12em;color:var(--or);margin-bottom:8px;}
+.moats li b{display:block;font-size:15px;font-weight:700;color:var(--ink);letter-spacing:.01em;margin-bottom:6px;padding-top:12px;border-top:1.5px solid var(--rule);}
+.moats li span{display:block;font-size:12.5px;line-height:1.7;color:#6E6353;}
+.usp{margin-top:22px;padding:16px 20px 16px 22px;border-left:3px solid var(--or);border-radius:0 14px 14px 0;
+  background:linear-gradient(90deg,rgba(194,65,12,.08) 0%,rgba(194,65,12,.02) 70%,rgba(194,65,12,0) 100%);}
+.usp .k{display:block;font-size:9.5px;letter-spacing:.16em;color:var(--or);margin-bottom:8px;}
+.usp p{margin:0;font-size:16.5px;line-height:1.62;font-weight:600;color:var(--ink);letter-spacing:.01em;}
+.usp p em{font-style:normal;font-family:"Songti SC","STSong","SimSun",serif;font-weight:700;font-size:1.16em;color:var(--or-deep);}
+.usp p small{display:block;margin-top:8px;font-size:12.5px;font-weight:400;line-height:1.7;color:#5A5142;}
+
+/* 05 踩坑 */
+.pit{position:relative;border-radius:18px;padding:22px 26px 22px 28px;max-width:820px;
+  background:linear-gradient(180deg,var(--card1) 0%,var(--card2) 100%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 26px 44px -34px rgba(60,40,12,.45),0 1px 0 rgba(255,255,255,.85) inset;}
+.pit::before{content:"";position:absolute;left:0;top:22px;bottom:22px;width:3px;border-radius:2px;background:var(--or);}
+.pit h3{margin:0 0 10px;font-family:"Songti SC","STSong","SimSun",serif;font-size:22px;font-weight:700;color:var(--ink);letter-spacing:.02em;}
+.pit p{margin:0;font-size:13.5px;line-height:1.85;color:#3A3630;}
+.pit p b{color:var(--or-deep);font-weight:700;}
+.pit .end{margin-top:12px;padding-top:12px;border-top:1px solid rgba(42,27,11,.1);
+  font-family:"Songti SC","STSong","SimSun",serif;font-size:clamp(20px,2vw,26px);font-weight:700;color:var(--ink);letter-spacing:.02em;}
+.pit .end i{font-style:normal;color:var(--or);}
+
+/* Hero 文案入场 */
+.hl{opacity:0;transform:translateY(14px);animation:hin .9s cubic-bezier(.22,.61,.36,1) var(--hd,0s) both;}
+@keyframes hin{to{opacity:1;transform:none;}}
+
+/* 结尾 */
+.endcta{margin-top:56px;padding:36px 0 8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px;}
+.endcta>span{font-size:9.5px;letter-spacing:.2em;color:var(--dim);}
+.endcta a{display:inline-flex;align-items:center;gap:16px;width:fit-content;text-decoration:none;
+  font-family:"Songti SC","STSong","SimSun",serif;font-size:clamp(26px,3vw,40px);font-weight:700;color:var(--ink);letter-spacing:.01em;transition:color .25s;}
+.endcta a i{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:1px solid rgba(42,27,11,.24);
+  font-style:normal;font-family:'Inter Tight',sans-serif;font-weight:400;font-size:16px;transition:transform .4s cubic-bezier(.22,.61,.36,1),background .25s,color .25s,border-color .25s;}
+.endcta a:hover{color:var(--or-deep);}
+.endcta a:hover i{background:var(--ink);border-color:var(--ink);color:#F6F1E7;transform:translateX(4px);}
+
+/* Footer */
+.footer{margin-top:50px;border-top:1px solid var(--line);padding:26px 0 60px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px;
+  font-size:10.5px;letter-spacing:.12em;color:var(--dim);}
+.footer a{text-decoration:none;color:#5A5142;transition:color .2s;}
+.footer a:hover{color:var(--ink);}
+.footer .fback{color:var(--ink);font-weight:600;}
+.footer .sp{margin-left:auto;}
+
+/* 右侧章节导航 */
+.cnav{position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:46;
+  display:flex;flex-direction:column;gap:2px;padding:9px 8px;border-radius:16px;
+  background:rgba(246,241,232,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border:1px solid rgba(42,27,11,.10);box-shadow:0 14px 34px -22px rgba(42,27,11,.35);}
+.cnav a{display:flex;align-items:center;justify-content:flex-end;gap:7px;text-decoration:none;padding:5px 2px;color:#8B7E6A;transition:color .2s;}
+.cnav a i{order:2;display:block;width:10px;height:1.5px;border-radius:2px;background:rgba(42,27,11,.22);transition:width .3s cubic-bezier(.22,.61,.36,1),background .25s;flex:none;}
+.cnav a .n{order:1;display:none;font-family:'Inter Tight',ui-monospace,monospace;font-size:8.5px;letter-spacing:.06em;color:inherit;opacity:.75;}
+.cnav a .lbl{order:0;display:none;font-size:11.5px;letter-spacing:.04em;color:inherit;white-space:nowrap;}
+.cnav a:hover{color:var(--ink);}
+.cnav a.on{color:var(--or-deep);font-weight:600;}
+.cnav a.on i{width:22px;background:var(--or);}
+@media (min-width:1400px){
+  .cnav{right:22px;padding:12px 12px 12px 14px;gap:2px;}
+  .cnav a .lbl,.cnav a .n{display:inline;}
+}
+@media (max-width:900px){.cnav{display:none;}}
+
+/* 图表弹层 */
+.fmodal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:24px;
+  background:rgba(14,14,16,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
+.fmodal.open{display:flex;}
+.fmodal-box{position:relative;width:min(1520px,94vw,calc(82vh*16/9));}
+.fmodal iframe{width:100%;aspect-ratio:16/9;border:0;display:block;border-radius:14px;background:#F6F1E8;box-shadow:0 40px 120px rgba(0,0,0,.5);}
+.fmodal-bar{position:absolute;left:2px;top:-38px;display:flex;gap:14px;align-items:center;color:rgba(246,241,231,.72);font-size:10.5px;letter-spacing:.12em;}
+.fmodal-bar a{color:#FFB38A;text-decoration:none;}
+.fmodal-bar a:hover{color:#FF8A4C;}
+.fmodal-close{position:absolute;right:0;top:-42px;background:none;border:0;color:#F6F1E7;font:inherit;font-size:11px;letter-spacing:.12em;cursor:pointer;padding:6px 2px;}
+.fmodal-close:hover{color:#FF8A4C;}
+.vmodal .fmodal-box{width:auto;}
+.vmodal .fmodal-bar{right:78px;}
+.vmodal .fmodal-bar a{margin-left:auto;}
+.vmodal video{display:block;height:min(76vh,720px);width:auto;max-width:92vw;aspect-ratio:9/16;border-radius:16px;background:#0B0C0F;box-shadow:0 40px 120px rgba(0,0,0,.55);}
+.vmodal .vm-wrap{position:relative;display:inline-block;}
+.vmodal .wload{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:18px 24px 16px;border-radius:16px;background:rgba(10,11,14,.8);border:1px solid rgba(255,255,255,.14);pointer-events:none;text-align:center;}
+.vmodal .wload[hidden]{display:none;}
+.vmodal .wload i{width:26px;height:26px;border-radius:50%;border:2px solid rgba(243,237,225,.25);border-top-color:#FF8A4C;animation:mspin .8s linear infinite;}
+.vmodal .wload em{font-style:normal;font-size:12px;letter-spacing:.06em;color:#F3EDE1;line-height:1.5;}
+.vmodal .wload.err i{display:none;}
+.vmodal .wload.err em{color:#FFB38A;}
+@keyframes mspin{to{transform:rotate(360deg);}}
+@media (max-width:640px){.vmodal video{height:auto;width:86vw;}}
+
+/* 焦点可见 & 纸面颗粒 */
+a:focus-visible,button:focus-visible{outline:2px solid var(--or);outline-offset:3px;border-radius:8px;}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:70;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+
+/* 入场 */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease var(--d,0s),transform .85s cubic-bezier(.22,.61,.36,1) var(--d,0s);}
+.rv.in{opacity:1;transform:none;}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;gap:34px;padding-top:110px;}
+  .sec-row{grid-template-columns:1fr;gap:16px;padding:32px 0 34px;}
+  .rail{position:static;}
+  .rail::after{display:none;}
+  .res-grid{grid-template-columns:1fr;}
+  .rm{padding:14px 0 0;border-left:0;border-top:1px solid rgba(255,255,255,.13);}
+  .rm:nth-child(odd){padding-left:0;}
+  .rm:nth-child(2){border-top:1px solid rgba(255,255,255,.13);}
+  .moats{grid-template-columns:1fr;gap:18px;}
+  .moats li{padding:0;border-left:0;}
+  .tiles.five{grid-template-columns:repeat(3,1fr);}
+  .cal-row{grid-template-columns:1fr;gap:3px;}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto;}
+  .rv{opacity:1 !important;transform:none !important;transition:none !important;}
+  .hl{opacity:1 !important;transform:none !important;animation:none !important;}
+  .cmp b i{transform:none !important;transition:none !important;}
+  .stile .th img{transition:none !important;}
+  body::before{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="prog"><i id="progBar"></i></div>
+<header class="dtop mono">
+  <a class="back" href="点我打开-赵焱作品集.html#c2a">返回第 05 页</a>
+  <span class="crumb">CASE 02 · AI PIPELINE</span>
+  <a class="next" href="wall.html">作品墙 →</a>
+</header>
+
+<nav class="cnav mono" id="cnav" aria-label="章节导航">
+  <a href="#top" data-goto="0"><i></i><span class="n">TOP</span><span class="lbl">概览</span></a>
+  <a href="#s1" data-goto="1"><i></i><span class="n">01</span><span class="lbl">结果</span></a>
+  <a href="#s2" data-goto="2"><i></i><span class="n">02</span><span class="lbl">产线</span></a>
+  <a href="#s3" data-goto="3"><i></i><span class="n">03</span><span class="lbl">样片</span></a>
+  <a href="#s4" data-goto="4"><i></i><span class="n">04</span><span class="lbl">壁垒</span></a>
+  <a href="#s5" data-goto="5"><i></i><span class="n">05</span><span class="lbl">踩坑</span></a>
+</nav>
+
+<main class="wrap">
+  <section class="hero" id="top">
+    <div class="hero-l">
+      <div class="eyebrow mono hl" style="--hd:.04s"><i></i>N° 05 / 09 — CASE 02 · AI PIPELINE</div>
+      <h1 class="hl" style="--hd:.12s">不要画布，<br>要产线<i>。</i></h1>
+      <p class="dek hl" style="--hd:.22s"><b class="tag mono">背景</b>要解决的不是“有没有 AI 工具”，是三件事：<b>抽卡废片、返工不透明、交付后价值断链</b>。剧本自动拆解、角色资产匹配、坏帧前置拦截，把“人盯每一集”改成“产线跑每一集”。</p>
+      <div class="meta mono hl" style="--hd:.3s"><span>2024–2025</span><span>短剧批量生产 Workflow</span><span>面向版权书商交付</span></div>
+    </div>
+    <aside class="hero-card rv">
+      <div class="hc-lab mono">LINE MAP · 6 工位速览</div>
+      <ol class="hc-chain">
+        <li><i class="mono">01</i><span>剧本输入</span></li>
+        <li><i class="mono">02</i><span>剧本自动拆解</span></li>
+        <li><i class="mono">03</i><span>角色资产匹配</span></li>
+        <li><i class="mono">04</i><span>分镜 &amp; 素材生成</span></li>
+        <li class="gate"><i class="mono">05</i><span>预演校验</span><em class="mono">GATE</em></li>
+        <li><i class="mono">06</i><span>合成渲染</span></li>
+      </ol>
+      <div class="hc-foot mono">6 工位 · 2 回流 · 1 数据闭环 · 四条提示词持续迭代</div>
+    </aside>
+  </section>
+
+  <section class="sec-row" id="s1" data-rail>
+    <div class="rail"><span class="no mono">01</span><h2>结果</h2><em class="mono">RESULT</em></div>
+    <div class="sec-body">
+      <div class="res rv">
+        <div class="res-grid">
+          <div class="rm"><span class="mk">每人每天产能</span><span class="mv up mono">1-1.5 <span style="opacity:.5">→</span> 2-3 集</span><span class="note mono">同批需求新旧流程对比</span><div class="cmp" aria-hidden="true"><b><span>旧</span><i class="a" style="--w:50%"></i></b><b><span>新</span><i class="up" style="--w:100%"></i></b></div></div>
+          <div class="rm"><span class="mk">甲方一审通过率</span><span class="mv up mono">40% <span style="opacity:.5">→</span> 68%</span><span class="note mono">零修改签收才算通过</span><div class="cmp" aria-hidden="true"><b><span>旧</span><i class="a" style="--w:40%"></i></b><b><span>新</span><i class="up" style="--w:68%"></i></b></div></div>
+          <div class="rm"><span class="mk">单镜头美术重试</span><span class="mv down mono">4.2 <span style="opacity:.5">→</span> 1.3 次</span><span class="note mono">越少越稳</span><div class="cmp" aria-hidden="true"><b><span>旧</span><i class="a" style="--w:100%"></i></b><b><span>新</span><i class="down" style="--w:31%"></i></b></div></div>
+          <div class="rm"><span class="mk">单集交付工时</span><span class="mv down mono">115 <span style="opacity:.5">→</span> 34 min</span><span class="note mono">端到端耗时</span><div class="cmp" aria-hidden="true"><b><span>旧</span><i class="a" style="--w:100%"></i></b><b><span>新</span><i class="down" style="--w:30%"></i></b></div></div>
+        </div>
+      </div>
+      <div class="cal rv">
+        <div class="cal-row"><b class="mono">口径</b><p>3 个项目 / 40 集成片 / 1,000 个生成片段；同一批熟手、同难度档，属试点方向性验证（非严格 A/B），期内基座模型无大版本升级；一审通过 = 甲方零修改签收才算；均为业务内部评估口径，非全量统计。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec-row" id="s2" data-rail>
+    <div class="rail"><span class="no mono">02</span><h2>产线</h2><em class="mono">LINE · 6 工位 · 2 回流 · 数据闭环</em></div>
+    <div class="sec-body">
+      <ol class="chain">
+        <li class="rv"><i class="n mono">01</i><div><b>剧本输入</b><span>人工 · 剧本、角色设定、风格规范、成片要求</span></div><em class="tag ink mono">人工</em></li>
+        <li class="rv"><i class="n mono">02</i><div><b>剧本自动拆解</b><span>大模型 · 场次、台词、逐场角色清单</span></div><em class="tag ink mono">大模型</em></li>
+        <li class="rv"><i class="n mono">03</i><div><b>角色资产匹配</b><span>相似度校验 · 锁定已有角色资产；人工确认关键角色</span></div><em class="tag ink mono">校验 + 人工</em></li>
+        <li class="rv"><i class="n mono">04</i><div><b>分镜 &amp; 素材生成</b><span>逐场次分镜提示词 → 镜头画面批量生成；人工抽检重点场次</span></div><em class="tag ink mono">AI 生成 · 并行</em></li>
+        <li class="gate rv"><i class="n mono">05</i><div><b>预演校验 + 坏帧前置拦截<em class="tag mono">GATE</em></b><span>30s 预演片快速过全片 · 风格分镜确认后再正式生成；轻量 OCR 预审，异常画面提前拦</span></div></li>
+        <li class="rv"><i class="n mono">06</i><div><b>合成渲染</b><span>合格片段拼片渲染 · 输出合格成片 + 资产标签</span></div><em class="tag ink mono">输出</em></li>
+      </ol>
+      <div class="loopnotes rv">
+        <span><i>回流 01</i>坏帧打回 · 重生成对应镜头</span>
+        <span class="back"><i>回流 02</i>预演不过 · 回 04 调整风格分镜</span>
+      </div>
+      <div class="fbline rv">
+        <div class="fb-k mono"><i></i>数据闭环 · FEEDBACK LOOP</div>
+        <div class="fb-flow">
+          <span>需求方验收 · 反馈 checklist</span><em>→</em>
+          <span>归因沉淀 · 规则基线</span><em>→</em>
+          <span>反哺四条提示词</span>
+        </div>
+        <div class="fb-chips mono"><i>分镜脚本生成</i><i>资产提取</i><i>资产生成</i><i>视频生成</i><b>→ 回到工位 02–05</b></div>
+      </div>
+      <div class="btnrow rv">
+        <a class="btn" href="assets/persona/workflow-flow.html" data-flow="assets/persona/workflow-flow.html" data-title="ASSEMBLY LINE · 产线全链路图">查看产线全链路图 · 6 工位 2 回流 · 数据闭环 ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec-row" id="s3" data-rail>
+    <div class="rail"><span class="no mono">03</span><h2>样片</h2><em class="mono">SAMPLES</em></div>
+    <div class="sec-body">
+      <div class="sample-head rv"><b>样片</b><span>社媒测试 · 5 支 AI 短剧 · 均由该产线从剧本到成片跑通</span></div>
+      <div class="tiles five rv">
+        <a class="stile phone" href="assets/drama/drama-01.mp4" target="_blank" rel="noopener" data-vid="assets/drama/drama-01.mp4" data-name="双生凤阙" data-meta="1080×1920 · 2× 超分 · 1:40">
+          <div class="th"><img src="assets/drama/drama-01.jpg" alt="AI 短剧《双生凤阙》" loading="lazy"><span class="tag mono">PLAY</span><span class="dur mono">1:40</span></div>
+          <div class="nm">双生凤阙</div>
+        </a>
+        <a class="stile phone" href="assets/drama/drama-02.mp4" target="_blank" rel="noopener" data-vid="assets/drama/drama-02.mp4" data-name="末世洪流" data-meta="1080×1920 · 2× 超分 · 0:29">
+          <div class="th"><img src="assets/drama/drama-02.jpg" alt="AI 短剧《末世洪流》" loading="lazy"><span class="tag mono">PLAY</span><span class="dur mono">0:29</span></div>
+          <div class="nm">末世洪流</div>
+        </a>
+        <a class="stile phone" href="assets/drama/drama-03.mp4" target="_blank" rel="noopener" title="一心败家不料竟成青天大老爷" data-vid="assets/drama/drama-03.mp4" data-name="一心败家不料竟成青天大老爷" data-meta="1080×1920 · 2× 超分 · 1:46">
+          <div class="th"><img src="assets/drama/drama-03.jpg" alt="AI 短剧《一心败家不料竟成青天大老爷》" loading="lazy"><span class="tag mono">PLAY</span><span class="dur mono">1:46</span></div>
+          <div class="nm">一心败家不料竟成青天大老爷</div>
+        </a>
+        <a class="stile phone" href="assets/drama/drama-04.mp4" target="_blank" rel="noopener" data-vid="assets/drama/drama-04.mp4" data-name="秦岭邪雨" data-meta="1080×1920 · 2× 超分 · 1:15">
+          <div class="th"><img src="assets/drama/drama-04.jpg" alt="AI 短剧《秦岭邪雨》" loading="lazy"><span class="tag mono">PLAY</span><span class="dur mono">1:15</span></div>
+          <div class="nm">秦岭邪雨</div>
+        </a>
+        <a class="stile phone" href="assets/drama/drama-05.mp4" target="_blank" rel="noopener" data-vid="assets/drama/drama-05.mp4" data-name="龙沙诡事" data-meta="1080×1920 · 2× 超分 · 0:42">
+          <div class="th"><img src="assets/drama/drama-05.jpg" alt="AI 短剧《龙沙诡事》" loading="lazy"><span class="tag mono">PLAY</span><span class="dur mono">0:42</span></div>
+          <div class="nm">龙沙诡事</div>
+        </a>
+      </div>
+      <p class="sample-note rv">发到社媒做测试的成片素材，用来验证 Workflow 从剧本到成片能跑通整条链路。</p>
+    </div>
+  </section>
+
+  <section class="sec-row" id="s4" data-rail>
+    <div class="rail"><span class="no mono">04</span><h2>壁垒</h2><em class="mono">MOAT · 工具可替换</em></div>
+    <div class="sec-body">
+      <ul class="moats">
+        <li class="rv"><i>01</i><b>评估校验体系</b><span>角色、画风跨镜头一致性有评测和阻断规则，纯调模型做不到稳定。</span></li>
+        <li class="rv" style="--d:.08s"><i>02</i><b>串行量产编排</b><span>面向版权书商，流程可控、可追溯，能接规模化重复订单，区别于自由创意型 Agent。</span></li>
+        <li class="rv" style="--d:.16s"><i>03</i><b>资产复用标签</b><span>角色与美术资产打标签沉淀，同系列剧集直接复用，单集成本递减。</span></li>
+      </ul>
+      <div class="usp rv">
+        <span class="k mono">独特卖点 · UNIQUE SELLING POINT</span>
+        <p>不是把生成做得更快，是把版权方的验收标准做进产线——每一条驳回条款、每一次废片归因，都变成下一批的基线。<em>平台卖生成能力，我们卖交付确定性。</em></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec-row" id="s5" data-rail>
+    <div class="rail"><span class="no mono">05</span><h2>踩坑</h2><em class="mono">PITFALL</em></div>
+    <div class="sec-body">
+      <div class="pit rv">
+        <h3>第一版把交付当终点<i>。</i></h3>
+        <p>片子交给甲方，链路就断了——能证明“快了”，证明不了“好了”。第二版把链条延伸到验收：<b>一审通过率、返工次数、返工原因全部埋点</b>；单镜头阶段再接轻量 OCR 预审，字幕崩坏、文字异常当场拦截重试，不让坏片走到合成。验收拿到的 checklist 再回流成规则，反哺分镜脚本 / 资产提取 / 资产生成 / 视频生成四条提示词。</p>
+        <div class="end">产品的价值不在生产端，在验收端<i>。</i></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="endcta rv">
+    <span class="mono">NEXT · 下一个目的地</span>
+    <a href="wall.html">作品墙 Gallery<i>→</i></a>
+  </div>
+
+  <div class="footer mono">
+    <a class="fback" href="点我打开-赵焱作品集.html#c2a">← 回到作品集第 05 页</a>
+    <span class="sp">770846628@qq.com</span>
+  </div>
+</main>
+
+<div class="fmodal" id="flowModal" role="dialog" aria-modal="true" aria-label="图表详情">
+  <div class="fmodal-box">
+    <div class="fmodal-bar mono"><span id="fmTitle"></span><a id="fmOpen" href="#" target="_blank" rel="noopener">新标签打开 ↗</a></div>
+    <button class="fmodal-close mono" id="fmClose" type="button">关闭 ✕</button>
+    <iframe id="fmFrame" title="图表详情" scrolling="no"></iframe>
+  </div>
+</div>
+
+<div class="fmodal vmodal" id="vidModal" role="dialog" aria-modal="true" aria-label="样片播放">
+  <div class="fmodal-box">
+    <div class="fmodal-bar mono"><span id="vmTitle"></span><span id="vmMeta" style="opacity:.55"></span><a id="vmOpen" href="#" target="_blank" rel="noopener">新标签打开 ↗</a></div>
+    <button class="fmodal-close mono" id="vmClose" type="button">关闭 ✕</button>
+    <div class="vm-wrap">
+      <video id="vmVideo" controls playsinline preload="metadata"></video>
+      <div class="wload" id="vmLoad" hidden><i></i><em>视频加载中…</em></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 顶部进度条 + 章节高亮 + 右侧导航 */
+  var bar = document.getElementById('progBar');
+  function onScroll(){
+    var h = document.documentElement.scrollHeight - innerHeight;
+    var p = h > 0 ? Math.min(1, Math.max(0, scrollY / h)) : 0;
+    bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    var rows = document.querySelectorAll('[data-rail]');
+    var curIdx = -1;
+    for (var i=0;i<rows.length;i++){
+      var r = rows[i].getBoundingClientRect();
+      if (r.top < innerHeight * 0.42){ rows[i].classList.add('past'); curIdx = i; }
+      else rows[i].classList.remove('past');
+    }
+    for (var k=0;k<rows.length;k++){
+      if (k === curIdx) rows[k].classList.add('cur'); else rows[k].classList.remove('cur');
+    }
+    var navLinks = document.querySelectorAll('.cnav a');
+    var active = curIdx + 1;
+    for (var m=0;m<navLinks.length;m++){
+      if (m === active) navLinks[m].classList.add('on'); else navLinks[m].classList.remove('on');
+    }
+  }
+  addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  /* 入场 */
+  var items = document.querySelectorAll('.rv');
+  if (!('IntersectionObserver' in window) || reduce){
+    for (var i=0;i<items.length;i++) items[i].classList.add('in');
+    return;
+  }
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, {rootMargin:'0px 0px -8% 0px', threshold:0.12});
+  for (var j=0;j<items.length;j++) io.observe(items[j]);
+})();
+
+/* 图表弹层 */
+(function(){
+  var fm=document.getElementById('flowModal'), fmFrame=document.getElementById('fmFrame'),
+      fmClose=document.getElementById('fmClose'), fmOpen=document.getElementById('fmOpen'), fmTitle=document.getElementById('fmTitle');
+  function closeFlow(){ fm.classList.remove('open'); document.body.style.overflow=''; fmFrame.src='about:blank'; }
+  document.querySelectorAll('[data-flow]').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.preventDefault();
+      var u=b.getAttribute('data-flow');
+      fmFrame.src=u; fmOpen.href=u; fmTitle.textContent=b.getAttribute('data-title')||'';
+      fm.classList.add('open'); document.body.style.overflow='hidden';
+    });
+  });
+  fmClose.addEventListener('click', closeFlow);
+  fm.addEventListener('click', function(e){ if(e.target===fm) closeFlow(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&fm.classList.contains('open')) closeFlow(); });
+})();
+
+/* 样片播放弹层 */
+(function(){
+  var vm=document.getElementById('vidModal'), vv=document.getElementById('vmVideo'),
+      vc=document.getElementById('vmClose'), vo=document.getElementById('vmOpen'),
+      vt=document.getElementById('vmTitle'), vmMeta=document.getElementById('vmMeta');
+  var vmL=document.getElementById('vmLoad'), vmTimer=0;
+  if(!vm) return;
+  function vmMsg(slow){ var em=vmL&&vmL.querySelector('em'); if(em) em.textContent=slow?'视频较大，加载稍慢，请稍候…':'视频加载中…'; }
+  function vmHide(){ clearTimeout(vmTimer); vmTimer=0; if(vmL){ vmL.hidden=true; vmL.classList.remove('err'); } }
+  function vmShow(slow){ if(!vmL) return; vmL.classList.remove('err'); vmL.hidden=false; vmMsg(slow);
+    clearTimeout(vmTimer); if(!slow) vmTimer=setTimeout(function(){ if(vmL && !vmL.hidden && !vmL.classList.contains('err')) vmMsg(true); }, 5000); }
+  function vmErr(){ clearTimeout(vmTimer); if(!vmL) return; vmL.classList.remove('err'); vmL.hidden=false; vmL.classList.add('err'); var em=vmL.querySelector('em'); if(em) em.textContent='加载失败 · 请关闭后重试'; }
+  vv.addEventListener('playing', vmHide);
+  vv.addEventListener('waiting', function(){ if(vm.classList.contains('open') && !vv.paused) vmShow(false); });
+  vv.addEventListener('error', function(){ if(vm.classList.contains('open') && vv.getAttribute('src')) vmErr(); });
+  function closeVid(){
+    vm.classList.remove('open'); vmHide(); vv.pause(); vv.removeAttribute('src'); vv.load();
+    document.body.style.overflow=''; vo.href='#';
+  }
+  document.querySelectorAll('#s3 .stile').forEach(function(a){
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      var u=a.getAttribute('data-vid')||a.getAttribute('href');
+      vv.poster=u.replace(/\.mp4$/,'.jpg');
+      vo.href=u;
+      vt.textContent=a.getAttribute('data-name')||'';
+      vmMeta.textContent=a.getAttribute('data-meta')||'';
+      vm.classList.add('open'); document.body.style.overflow='hidden';
+      vv.src=u;
+      vmShow(false);
+      var p=vv.play(); if(p&&p.catch) p.catch(function(err){ if(err&&err.name==='AbortError') return; });
+    });
+  });
+  vc.addEventListener('click', closeVid);
+  vm.addEventListener('click', function(e){ if(e.target===vm) closeVid(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&vm.classList.contains('open')) closeVid(); });
+})();
+</script>
+</body>
+</html>

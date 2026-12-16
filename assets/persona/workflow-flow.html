@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>短剧批量生产 Workflow · 自动化产线</title>
+<style>
+  @font-face{font-family:'Inter Tight';src:url('../../vendor/InterTight.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1600px;height:900px;overflow:hidden}
+  body{
+    background:#F6F1E8;
+    background-image:
+      radial-gradient(700px 380px at 50% 46%,rgba(194,65,12,.055),rgba(0,0,0,0) 70%),
+      radial-gradient(rgba(42,27,11,.085) 1px,transparent 1.1px);
+    background-size:auto,30px 30px;
+    color:#16181C;
+    font-family:'Inter Tight','PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif;
+    position:relative;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'Inter Tight',ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;}
+  .serif{font-family:"Songti SC","STSong","SimSun","Noto Serif SC",serif;font-weight:700;}
+
+  .top{position:absolute;left:64px;right:64px;top:38px;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid rgba(42,27,11,.14);padding-bottom:14px;z-index:3}
+  .top .eyebrow{display:flex;align-items:center;gap:9px;font-size:10.5px;letter-spacing:.18em;color:#8B7E6A;text-transform:uppercase;margin-bottom:8px}
+  .top .eyebrow i{display:block;width:16px;height:1px;background:#C2410C}
+  .top .t1{font-size:34px;line-height:1.05;letter-spacing:.01em}
+  .top .t1 em{font-style:normal;color:#C2410C}
+  .top .tr{text-align:right;font-size:10.5px;letter-spacing:.22em;color:#9A8D79;line-height:1.9}
+  .top .tr b{display:block;color:#6E6353;font-weight:600}
+
+  svg{position:absolute;left:0;top:0;width:1600px;height:900px;z-index:1;pointer-events:none}
+  .pulse{animation:pulse 3.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.3}50%{opacity:.95}}
+
+  /* —— 工位卡片：x = 64 / 316 / 568 / 820 / 1072 / 1324，宽 212，y 148..288 —— */
+  .station{position:absolute;top:148px;width:212px;height:140px;border-radius:16px;padding:14px 16px 12px;
+    background:#FBF7EF;border:1px solid rgba(42,27,11,.16);
+    box-shadow:0 22px 34px -26px rgba(42,27,11,.5),0 1px 0 rgba(255,255,255,.85) inset;
+    animation:pop .7s cubic-bezier(.22,.61,.36,1) var(--d,0s) both;z-index:2;}
+  @keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .station .no{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;letter-spacing:.16em;color:#C2410C;font-weight:600;line-height:1.2}
+  .station .no .en{color:#B4A690;letter-spacing:.18em;font-weight:500;font-size:9px}
+  .station h3{margin:8px 0 0;font-size:16px;font-weight:700;color:#16181C;letter-spacing:.01em;line-height:1.25}
+  .station p{margin:6px 0 0;font-size:11.5px;line-height:1.55;color:#6E6353}
+
+  /* 04 并行生成：浅暖强调 */
+  .station.gen{background:linear-gradient(180deg,#FFFBF4 0%,#FBF3E6 100%);border-color:rgba(194,65,12,.38)}
+  .station.gen .no{color:#9C3309}
+
+  /* 05 闸门：深墨卡 */
+  .station.gate{background:linear-gradient(150deg,#20232A 0%,#14161B 72%,#101216 100%);border:1px solid rgba(255,138,76,.62);
+    box-shadow:0 26px 46px -22px rgba(194,65,12,.62),0 1px 0 rgba(255,255,255,.1) inset;}
+  .station.gate .no{color:#FF8A4C}
+  .station.gate .no .en{color:#FFB38A;border:1px solid rgba(255,138,76,.55);border-radius:999px;padding:2px 8px;font-size:8px;letter-spacing:.16em}
+  .station.gate h3{color:#F6F1E7}
+  .station.gate p{color:rgba(246,241,231,.74)}
+
+  /* —— 连线标注（右对齐到 x=900，位于 04 下方左侧空白） —— */
+  .lbl{position:absolute;z-index:2;font-size:11px;letter-spacing:.04em;color:#6E6353;white-space:nowrap;display:flex;align-items:center;gap:7px;justify-content:flex-end;width:250px;text-align:right}
+  .lbl i{display:block;width:18px;height:0;border-top:1.5px dashed rgba(194,65,12,.75);flex:none}
+  .lbl.parallel{left:650px;top:344px}
+  .lbl.parallel i{border-top:1.5px solid rgba(127,178,196,.95)}
+  .lbl.loop1{left:650px;top:422px;color:#C2410C;font-size:10.5px}
+  .lbl.loop2{left:650px;top:458px;color:#C2410C;font-size:10.5px}
+
+  /* 交付 → 验收 标注 */
+  .lbl.deliver{left:1410px;top:404px;width:auto;color:#C2410C;font-size:10.5px}
+  .lbl.deliver i{border-top-style:solid;border-top-color:rgba(194,65,12,.75)}
+
+  /* 反哺 → 工位 02–05 标注 */
+  .lbl.feed{left:290px;top:466px;width:auto;color:#C2410C;font-size:10.5px;justify-content:flex-start}
+  .lbl.feed i{border-top-style:solid;border-top-color:rgba(194,65,12,.75)}
+
+  /* —— 数据闭环带 —— */
+  .loopband{position:absolute;left:64px;top:518px;width:1472px;height:254px;border-radius:22px;padding:14px 28px 10px;z-index:2;
+    background:linear-gradient(180deg,rgba(194,65,12,.06) 0%,rgba(194,65,12,.02) 100%);
+    border:1px solid rgba(194,65,12,.24);
+    box-shadow:0 30px 48px -38px rgba(60,40,12,.4),0 1px 0 rgba(255,255,255,.65) inset;
+    animation:pop .8s cubic-bezier(.22,.61,.36,1) .35s both;}
+  .band-head{display:flex;align-items:center;justify-content:space-between;gap:18px}
+  .band-head .t{display:flex;align-items:center;gap:9px;font-size:10px;letter-spacing:.16em;color:#A8570F;font-weight:600}
+  .band-head .t i{display:block;width:7px;height:7px;border-radius:50%;background:#C2410C;flex:none}
+  .band-head .s{font-size:10px;letter-spacing:.06em;color:#9A8D79}
+
+  .fl-row{display:flex;align-items:stretch;margin-top:10px}
+  .fl-card{width:380px;height:136px;border-radius:16px;padding:12px 16px 10px;flex:none;
+    background:#FBF7EF;border:1px solid rgba(42,27,11,.16);
+    box-shadow:0 18px 28px -24px rgba(42,27,11,.45),0 1px 0 rgba(255,255,255,.85) inset;}
+  .fl-card .hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .fl-card h4{margin:0;font-size:15.5px;font-weight:700;color:#16181C;letter-spacing:.01em;line-height:1.25}
+  .fl-card .bdg{font-size:8px;letter-spacing:.14em;color:#A8570F;border:1px solid rgba(168,87,15,.35);border-radius:999px;padding:1px 7px;white-space:nowrap}
+  .fl-card ul{list-style:none;margin:8px 0 0;padding:0}
+  .fl-card li{position:relative;padding-left:12px;font-size:11.5px;line-height:1.5;color:#6E6353}
+  .fl-card li+li{margin-top:4px}
+  .fl-card li::before{content:"";position:absolute;left:0;top:7px;width:4px;height:4px;border-radius:50%;background:#D9A06F}
+
+  /* 右：需求方验收（深墨） */
+  .fl-card.client{background:linear-gradient(150deg,#20232A 0%,#14161B 72%,#101216 100%);border:1px solid rgba(255,138,76,.55);
+    box-shadow:0 24px 40px -22px rgba(194,65,12,.5),0 1px 0 rgba(255,255,255,.1) inset;}
+  .fl-card.client h4{color:#F6F1E7}
+  .fl-card.client .bdg{color:#FFB38A;border-color:rgba(255,138,76,.55)}
+  .fl-card.client li{color:rgba(246,241,231,.74)}
+  .fl-card.client li::before{background:#FF8A4C}
+  .fl-card.client li b{color:#FFD2B8;font-weight:600}
+
+  /* 左：反哺提示词（暖橙描边） */
+  .fl-card.feed{background:linear-gradient(180deg,#FFFBF4 0%,#FBF3E6 100%);border-color:rgba(194,65,12,.42)}
+  .fl-card.feed .hd .bdg{color:#C2410C;border-color:rgba(194,65,12,.45)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .chips span{font-size:11px;letter-spacing:.02em;padding:4px 10px;border-radius:999px;color:#9C3309;
+    background:rgba(194,65,12,.08);border:1px solid rgba(194,65,12,.26);white-space:nowrap}
+  .fl-card.feed .note{margin-top:8px;font-size:10.5px;line-height:1.5;color:#8B7E6A}
+
+  /* 卡片间箭头（右 → 左） */
+  .fl-arr{flex:1;position:relative;display:flex;align-items:center;justify-content:center}
+  .fl-arr::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:0;border-top:1.5px solid rgba(194,65,12,.55)}
+  .fl-arr::after{content:"";position:absolute;left:5px;top:50%;margin-top:-5px;border:5px solid transparent;border-right-color:#C2410C;border-left-width:0}
+  .fl-arr span{position:relative;top:-16px;font-size:9.5px;letter-spacing:.12em;color:#C2410C;background:#F5EADF;padding:1px 7px;border-radius:999px}
+
+  /* 底部 KPI 条 */
+  .bk-row{display:flex;align-items:center;gap:34px;margin-top:12px;padding-top:10px;border-top:1px dashed rgba(42,27,11,.18);font-size:10.5px;letter-spacing:.06em;color:#8B7E6A}
+  .bk{display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap}
+  .bk .old{font-family:'Inter Tight',ui-monospace,monospace;font-size:15px;font-weight:600;color:#B4A690}
+  .bk .ar{color:#C2410C;font-size:13px}
+  .bk .new{font-family:'Inter Tight',ui-monospace,monospace;font-size:21px;font-weight:700;color:#16181C;letter-spacing:-.01em}
+  .bk-row .dim{margin-left:auto;color:#A89B87;font-size:10px}
+
+  .foot{position:absolute;left:64px;right:64px;bottom:24px;display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;letter-spacing:.08em;color:#8B7E6A;z-index:3}
+  .foot .leg{display:flex;align-items:center;gap:20px}
+  .foot .leg span{display:inline-flex;align-items:center;gap:7px}
+  .foot .leg i{display:inline-block;flex:none}
+  .foot .leg .l1{width:18px;height:1.5px;background:rgba(22,24,28,.5)}
+  .foot .leg .l2{width:18px;height:0;border-top:1.5px solid rgba(127,178,196,.95)}
+  .foot .leg .l3{width:18px;height:0;border-top:1.5px dashed rgba(194,65,12,.75)}
+  .foot .leg .l4{width:10px;height:10px;border-radius:3px;background:#16181C;border:1px solid #FF8A4C}
+
+  @media (prefers-reduced-motion: reduce){
+    .pulse,.station,.loopband{animation:none !important;opacity:1 !important;transform:none !important}
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <div class="eyebrow mono"><i></i>N° 05 / 09 — CASE 02 · AI PIPELINE</div>
+      <div class="t1 serif">短剧批量生产 Workflow <em>·</em> 自动化产线</div>
+    </div>
+    <div class="tr mono"><b>SHORT-DRAMA ASSEMBLY LINE</b>6 STATIONS · 2 LOOPS · 1 FEEDBACK</div>
+  </div>
+
+  <svg viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="glow" x="-140%" y="-140%" width="380%" height="380%">
+        <feGaussianBlur stdDeviation="2.4" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <marker id="arrInk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="rgba(42,27,11,.5)"/>
+      </marker>
+      <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="rgba(96,150,172,.95)"/>
+      </marker>
+      <marker id="arrOr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#C2410C"/>
+      </marker>
+    </defs>
+
+    <!-- 主流程箭头（工位间 40px 间隙，y=218） -->
+    <g fill="none" stroke="rgba(42,27,11,.38)" stroke-width="1.5" stroke-linecap="round">
+      <path d="M 281 218 H 311" marker-end="url(#arrInk)"/>
+      <path d="M 533 218 H 563" marker-end="url(#arrInk)"/>
+      <path d="M 785 218 H 815" marker-end="url(#arrInk)"/>
+      <path d="M 1037 218 H 1067" marker-end="url(#arrInk)"/>
+      <path d="M 1289 218 H 1319" marker-end="url(#arrInk)"/>
+    </g>
+
+    <!-- 并行镜头轨道：04 → 05（多场次并行生成） -->
+    <g fill="none" stroke="rgba(127,178,196,.62)" stroke-width="1.4">
+      <path id="lane1" d="M 926 292 C 926 362 1130 332 1130 294" marker-end="url(#arrBlue)"/>
+      <path id="lane2" d="M 926 292 C 926 386 1178 346 1178 294" marker-end="url(#arrBlue)"/>
+      <path id="lane3" d="M 926 292 C 926 412 1226 360 1226 294" marker-end="url(#arrBlue)"/>
+    </g>
+    <g filter="url(#glow)">
+      <circle r="2.8" fill="#6096AC"><animateMotion dur="2.4s" repeatCount="indefinite" begin="0s"><mpath href="#lane1"/></animateMotion></circle>
+      <circle r="2.8" fill="#6096AC"><animateMotion dur="2.4s" repeatCount="indefinite" begin=".8s"><mpath href="#lane2"/></animateMotion></circle>
+      <circle r="2.8" fill="#6096AC"><animateMotion dur="2.4s" repeatCount="indefinite" begin="1.6s"><mpath href="#lane3"/></animateMotion></circle>
+    </g>
+
+    <!-- 回流 ①：坏帧打回 05 → 04 重生成对应镜头 -->
+    <path id="loop1" d="M 1110 292 V 414 Q 1110 430 1094 430 H 956 Q 940 430 940 414 V 296" fill="none" stroke="rgba(194,65,12,.62)" stroke-width="1.4" stroke-dasharray="6 6" marker-end="url(#arrOr)"/>
+    <circle r="3" fill="#C2410C" filter="url(#glow)"><animateMotion dur="3.2s" repeatCount="indefinite" begin=".3s"><mpath href="#loop1"/></animateMotion></circle>
+
+    <!-- 回流 ②：预演不过 05 → 04 调整风格分镜 -->
+    <path id="loop2" d="M 1150 292 V 450 Q 1150 466 1134 466 H 1024 Q 1008 466 1008 450 V 296" fill="none" stroke="rgba(194,65,12,.62)" stroke-width="1.4" stroke-dasharray="6 6" marker-end="url(#arrOr)"/>
+    <circle r="3" fill="#C2410C" filter="url(#glow)"><animateMotion dur="3.2s" repeatCount="indefinite" begin=".2s"><mpath href="#loop2"/></animateMotion></circle>
+
+    <!-- 交付 → 需求方验收 -->
+    <path id="pDeliver" d="M 1426 292 V 551" fill="none" stroke="rgba(194,65,12,.62)" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arrOr)"/>
+    <circle r="3.2" fill="#C2410C" filter="url(#glow)"><animateMotion dur="2.6s" repeatCount="indefinite" begin="0s"><mpath href="#pDeliver"/></animateMotion></circle>
+
+    <!-- 反哺：四条提示词 + 校验规则 → 回到工位 02–05 -->
+    <path id="pFeed" d="M 282 564 V 502 Q 282 490 294 490 H 410 Q 422 490 422 478 V 296" fill="none" stroke="rgba(194,65,12,.62)" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arrOr)"/>
+    <circle r="3.2" fill="#C2410C" filter="url(#glow)"><animateMotion dur="3s" repeatCount="indefinite" begin=".5s"><mpath href="#pFeed"/></animateMotion></circle>
+  </svg>
+
+  <!-- 六个工位 -->
+  <div class="station" style="left:64px;--d:.05s">
+    <div class="no mono"><span>01</span><span class="en">SCRIPT</span></div>
+    <h3>剧本输入</h3>
+    <p>剧本 · 角色设定<br>风格规范 · 成片要求</p>
+  </div>
+  <div class="station" style="left:316px;--d:.12s">
+    <div class="no mono"><span>02</span><span class="en">PARSE</span></div>
+    <h3>剧本自动拆解</h3>
+    <p>场次 · 台词<br>逐场角色清单</p>
+  </div>
+  <div class="station" style="left:568px;--d:.19s">
+    <div class="no mono"><span>03</span><span class="en">CAST</span></div>
+    <h3>角色资产匹配</h3>
+    <p>相似度校验<br>避免角色跳变</p>
+  </div>
+  <div class="station gen" style="left:820px;--d:.26s">
+    <div class="no mono"><span>04</span><span class="en">GENERATE</span></div>
+    <h3>分镜 &amp; 素材生成</h3>
+    <p>逐场次分镜提示词<br>镜头画面批量生成</p>
+  </div>
+  <div class="station gate" style="left:1072px;--d:.33s">
+    <div class="no mono"><span>05</span><span class="en">GATE</span></div>
+    <h3>预演校验 · 坏帧拦截</h3>
+    <p>30s 预演片快速过全片<br>轻量 OCR 预审异常画面</p>
+  </div>
+  <div class="station" style="left:1324px;--d:.4s">
+    <div class="no mono"><span>06</span><span class="en">RENDER</span></div>
+    <h3>合成渲染</h3>
+    <p>合格片段拼片<br>逐集交付 · 打标签</p>
+  </div>
+
+  <!-- 标注 -->
+  <div class="lbl parallel"><i></i>多场次并行生成 · 三条镜头轨道</div>
+  <div class="lbl loop1"><i></i>回流 ① 坏帧打回 · 重生成对应镜头</div>
+  <div class="lbl loop2"><i></i>回流 ② 预演不过 · 回 04 调整风格分镜</div>
+  <div class="lbl deliver"><i></i>交付成片 · 送甲方验收</div>
+  <div class="lbl feed"><i></i>反哺 02–05 工位 · 更新提示词与校验规则</div>
+
+  <!-- 数据闭环 -->
+  <section class="loopband" aria-label="数据闭环">
+    <div class="band-head">
+      <div class="t mono"><i></i>数据闭环 · FEEDBACK LOOP · 需求方反馈 checklist → 归因沉淀 → 反哺四条提示词</div>
+      <div class="s mono">每一条驳回条款、每一次废片归因，都变成下一批的基线</div>
+    </div>
+    <div class="fl-row">
+      <!-- 左：反哺提示词 -->
+      <div class="fl-card feed">
+        <div class="hd"><h4>反哺四条提示词 · 校验规则</h4><span class="bdg mono">→ PROMPT</span></div>
+        <div class="chips">
+          <span>分镜脚本生成提示词</span><span>资产提取提示词</span>
+          <span>资产生成提示词</span><span>视频生成提示词</span>
+        </div>
+        <div class="note">checklist 逐条对应更新规则版本；下一批剧本与模板直接套用新基线。</div>
+      </div>
+      <div class="fl-arr"><span class="mono">反哺</span></div>
+      <!-- 中：归因沉淀 -->
+      <div class="fl-card">
+        <div class="hd"><h4>归因沉淀 · 规则基线</h4><span class="bdg mono">PIPELINE</span></div>
+        <ul>
+          <li>驳回条款 → 评估校验规则 · 阻断条件</li>
+          <li>废片归因 → 提示词约束与负面词</li>
+          <li>高分案例 → 风格基线 · 资产复用标签</li>
+          <li>全量埋点：一审通过率 / 重试 / 工时</li>
+        </ul>
+      </div>
+      <div class="fl-arr"><span class="mono">归因</span></div>
+      <!-- 右：需求方验收 checklist -->
+      <div class="fl-card client">
+        <div class="hd"><h4>需求方验收 · 反馈 checklist</h4><span class="bdg mono">甲方 / CLIENT</span></div>
+        <ul>
+          <li><b>一审驳回条款</b>：零修改签收才算通过</li>
+          <li>返工次数 · 返工原因</li>
+          <li>画面问题：字幕崩坏 / 角色不一致 / 风格偏离</li>
+          <li>交付规格与验收标准偏差</li>
+        </ul>
+      </div>
+    </div>
+    <div class="bk-row mono">
+      <span class="bk">甲方一审通过率 <span class="old">40%</span><span class="ar">→</span><span class="new">68%</span></span>
+      <span class="bk">单镜头平均重试次数 <span class="old">4.2</span><span class="ar">→</span><span class="new">1.3</span></span>
+      <span class="bk">单集端到端耗时（min） <span class="old">115</span><span class="ar">→</span><span class="new">34</span></span>
+      <span class="dim">同批需求新旧流程对比 · 业务侧内部评估 · 非全量埋点</span>
+    </div>
+  </section>
+
+  <div class="foot mono">
+    <div class="leg">
+      <span><i class="l1"></i>实线主流程</span>
+      <span><i class="l2"></i>并行镜头轨道</span>
+      <span><i class="l3"></i>回流 ① / ② + 数据闭环</span>
+      <span><i class="l4"></i>05 校验闸门 · 需求方验收</span>
+    </div>
+    <div>短剧批量生产 Workflow · 自动化产线</div>
+  </div>
+
+<script>
+(function(){
+  function fit(){
+    var s=Math.min(window.innerWidth/1600,window.innerHeight/900);
+    document.documentElement.style.zoom=s;
+  }
+  fit();window.addEventListener('resize',fit);
+})();
+</script>
+</body>
+</html>
