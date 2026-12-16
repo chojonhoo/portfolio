@@ -2029,6 +2029,7 @@ function sizeCanvas(){
    ========================================================== */
 var loadedDone = 0, loadFinished = false;
 function updateLoad(count){
+  __lastLoadTick = Date.now();
   var pct = Math.round(count / N * 100);
   loadFill.style.width = pct + '%';
   loadPct.textContent = pct + '%';
@@ -2257,7 +2258,12 @@ function preloadAll(){
 }
 updateLoad(0);
 preloadAll().then(finishLoad);
-setTimeout(finishLoad, 12000);   // 兜底：超时也让页面可用
+// 兜底：只有网络真的卡死（连续 8 秒没有任何一帧加载完成）才放行，慢但还在下就等它下完
+var __lastLoadTick = Date.now();
+setInterval(function(){
+  if(loadFinished) return;
+  if(Date.now() - __lastLoadTick > 8000) finishLoad();
+}, 1000);
 
 /* ==========================================================
    5. 滚动 → 帧索引（阻尼 lerp）+ 绘制
